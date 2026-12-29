@@ -1,0 +1,4 @@
+.env
+evenements.jsonl
+__pycache__/
+.venv/

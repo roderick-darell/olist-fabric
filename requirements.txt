@@ -1,0 +1,3 @@
+# Bibliotheques de la boutique (les notebooks tournent dans Fabric, pas ici)
+flask
+azure-eventhub

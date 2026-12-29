@@ -1,0 +1,38 @@
+// Chiffre d'affaires : prix des articles, hors port, hors commandes annulées ou indisponibles
+CA = CALCULATE ( SUM ( fait_articles[prix] ), NOT fait_articles[statut] IN { "canceled", "unavailable" } )
+
+Commandes = CALCULATE ( COUNTROWS ( fait_commandes ), NOT fait_commandes[statut] IN { "canceled", "unavailable" } )
+
+Panier moyen = DIVIDE ( [CA], [Commandes] )
+
+Clients actifs = DISTINCTCOUNT ( fait_commandes[client_cle] )
+
+// Compare la même période : si 2027 s'arrête le 12 mars, 2026 s'arrête aussi au 12 mars
+CA N-1 =
+VAR DerniereVente = CALCULATE ( MAX ( fait_commandes[achat_ts] ), REMOVEFILTERS () )
+RETURN
+    CALCULATE (
+        [CA],
+        CALCULATETABLE ( SAMEPERIODLASTYEAR ( dim_date[date] ), KEEPFILTERS ( dim_date[date] <= DerniereVente ) )
+    )
+
+Evolution CA = DIVIDE ( [CA] - [CA N-1], [CA N-1] )
+
+CA cumul annuel = TOTALYTD ( [CA], dim_date[date] )
+
+Commandes livrees = CALCULATE ( COUNTROWS ( fait_commandes ), NOT ISBLANK ( fait_commandes[livraison_ts] ) )
+
+Taux de retard = DIVIDE ( CALCULATE ( COUNTROWS ( fait_commandes ), fait_commandes[est_en_retard] = TRUE () ), [Commandes livrees] )
+
+Delai moyen (jours) = AVERAGE ( fait_commandes[delai_livraison_jours] )
+
+Note moyenne = AVERAGE ( fait_commandes[note] )
+
+Clients fideles =
+COUNTROWS ( FILTER ( VALUES ( fait_commandes[client_cle] ), CALCULATE ( COUNTROWS ( fait_commandes ) ) > 1 ) )
+
+Taux de fidelite = DIVIDE ( [Clients fideles], [Clients actifs] )
+
+// dim_produit ne filtre pas fait_commandes : TREATAS fait passer le filtre par les articles
+Note moyenne par produit =
+CALCULATE ( [Note moyenne], TREATAS ( VALUES ( fait_articles[order_id] ), fait_commandes[order_id] ) )

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Boutique Olist</title>
+<style>
+:root{--encre:#1d2b2a;--doux:#5c6b69;--trait:#d8dfdc;--fond:#f5f7f4;--vert:#0b6e5f;--rouge:#b23a2e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Georgia,serif;color:var(--encre);background:var(--fond)}
+main{max-width:1080px;margin:auto;padding:28px 20px;display:grid;grid-template-columns:1fr 320px;gap:32px}
+header{max-width:1080px;margin:auto;padding:28px 20px 0}h1{margin:0;font-size:34px}h2{font-size:19px;margin:0 0 12px}
+.doux{color:var(--doux)}.produits{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+article{background:#fff;border:1px solid var(--trait);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:6px}
+article strong{font-size:17px}article button{margin-top:auto}
+button{font:inherit;padding:8px 12px;border:1px solid var(--vert);background:var(--vert);color:#fff;border-radius:4px;cursor:pointer}
+button[aria-pressed=false]{background:#fff;color:var(--vert)}button.danger{border-color:var(--rouge)}
+button.danger[aria-pressed=true]{background:var(--rouge)}button.danger[aria-pressed=false]{color:var(--rouge)}
+aside{background:#fff;border:1px solid var(--trait);border-radius:6px;padding:18px;align-self:start}
+aside button{width:100%;margin-bottom:8px}input{width:100%}
+ul{list-style:none;padding:0;margin:0;font-size:14px}li{border-top:1px solid var(--trait);padding:6px 0}
+.refus{color:var(--rouge)}@media(max-width:800px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Boutique Olist</h1><p class="doux">Site de démonstration, commandes fictives.
+{{ "Les événements partent dans Fabric." if direct else "Mode essai : les événements vont dans evenements.jsonl." }}</p></header>
+<main><section><h2>Produits</h2><div class="produits">
+{% for p in produits %}<article><strong>{{ p.category.replace("_"," ")|capitalize }}</strong>
+<span class="doux">Réf. {{ p.product_id[:6] }}</span><span>R$ {{ "%.2f"|format(p.price)|replace(".",",") }}</span>
+<button data-id="{{ p.product_id }}">Acheter</button></article>{% endfor %}
+</div></section>
+<aside><h2>Simulation</h2>
+<button data-r="actif" aria-pressed="false">Clients virtuels</button>
+<button data-r="promo" aria-pressed="false">Promotion (trafic × 5)</button>
+<button data-r="panne" class="danger" aria-pressed="false">Panne de paiement (40 % de refus)</button>
+<label>Commandes par minute : <output id="v">20</output><input id="pm" type="range" min="1" max="120" value="20"></label>
+<p id="bilan" aria-live="polite"></p><p id="err" class="refus"></p><ul id="j"></ul></aside></main>
+<script>
+const $=s=>document.querySelector(s),post=(u,d)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(r=>r.json());
+async function maj(){const e=await(await fetch("/etat")).json();
+ document.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",e[b.dataset.r]));
+ $("#bilan").textContent=`${e.commandes} commandes, ${e.refus} paiements refusés`;$("#err").textContent=e.erreur;
+ $("#j").replaceChildren(...e.journal.map(x=>{const l=document.createElement("li");if(x.event_type!="commande")l.className="refus";
+  l.textContent=`${x.event_time.slice(11,19)} UTC, ${x.customer_city}, ${x.category.replaceAll("_"," ")}, R$ ${x.price}`;return l}))}
+document.addEventListener("click",async e=>{const b=e.target;if(b.dataset.id)await post("/acheter",{product_id:b.dataset.id});
+ else if(b.dataset.r)await post("/reglages",{[b.dataset.r]:b.getAttribute("aria-pressed")!="true"});else return;maj()});
+$("#pm").oninput=e=>{$("#v").textContent=e.target.value};$("#pm").onchange=e=>post("/reglages",{par_minute:e.target.value});
+setInterval(maj,1500);maj();
+</script></body></html>

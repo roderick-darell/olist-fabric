@@ -1,0 +1,14 @@
+# Secrets : ne jamais publier
+.env
+
+# Environnement virtuel et fichiers générés
+.venv/
+__pycache__/
+evenements.jsonl
+
+# Notes personnelles
+MEMO.md
+
+# Données téléchargées et exports
+data/
+*.parquet

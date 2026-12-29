@@ -1,0 +1,38 @@
+// À exécuter une fois : une fonction qui type les colonnes et retire les doublons.
+.create-or-alter function Evenements(depuis:timespan) {
+    flux_commandes
+    | where ingestion_time() > ago(depuis + 10m)
+    | extend ts = todatetime(event_time)
+    | where ts > ago(depuis)
+    | summarize arg_max(ts, *) by event_id
+}
+
+// Tuile 1 (stat) : chiffre d'affaires de la dernière heure
+Evenements(1h) | where event_type == "commande" | summarize CA = round(sum(todouble(price)), 2)
+
+// Tuile 2 (stat) : commandes de la dernière heure
+Evenements(1h) | where event_type == "commande" | summarize Commandes = dcount(order_id)
+
+// Tuile 3 (stat, reliée à Activator) : taux de paiements refusés sur 10 minutes
+Evenements(10m) | where event_type in ("commande", "paiement_refuse")
+| summarize refus = dcountif(order_id, event_type == "paiement_refuse"), total = dcount(order_id)
+| extend taux_refus_pct = iff(total < 10, 0.0, round(100.0 * refus / total, 1))
+| project taux_refus_pct
+
+// Tuile 4 (courbe) : commandes par minute
+Evenements(1h) | where event_type == "commande"
+| summarize Commandes = dcount(order_id) by bin(ts, 1m) | order by ts asc
+
+// Tuile 5 (barres) : top 10 des catégories
+Evenements(1h) | where event_type == "commande"
+| summarize CA = sum(todouble(price)) by category | top 10 by CA
+
+// Tuile 6 (barres) : CA par État du client
+Evenements(1h) | where event_type == "commande"
+| summarize CA = sum(todouble(price)) by customer_state | top 10 by CA
+
+// Tuile 7 (stat) : note moyenne des avis reçus
+Evenements(1h) | where event_type == "avis" | summarize Note = round(avg(todouble(review_score)), 2)
+
+// Tuile 8 (tableau) : 20 derniers événements
+Evenements(1h) | top 20 by ts desc | project ts, event_type, customer_city, category, price, payment_type, source
