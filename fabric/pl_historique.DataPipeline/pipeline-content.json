@@ -1,0 +1,107 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": true,
+          "items": {
+            "value": "@pipeline().parameters.fichiers",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "BinarySource",
+                  "formatSettings": {
+                    "type": "BinaryReadSettings"
+                  },
+                  "storeSettings": {
+                    "type": "HttpReadSettings",
+                    "requestMethod": "GET"
+                  },
+                  "datasetSettings": {
+                    "type": "Binary",
+                    "typeProperties": {
+                      "location": {
+                        "type": "HttpServerLocation",
+                        "relativeUrl": "@concat('olist/work-at-olist-data/master/datasets/', item())"
+                      }
+                    },
+                    "externalReferences": {
+                      "connection": "946b2221-9891-4dfd-b06c-b5fe9e903ec4"
+                    },
+                    "annotations": []
+                  }
+                },
+                "sink": {
+                  "type": "BinarySink",
+                  "storeSettings": {
+                    "type": "LakehouseWriteSettings"
+                  },
+                  "datasetSettings": {
+                    "type": "Binary",
+                    "typeProperties": {
+                      "location": {
+                        "type": "LakehouseLocation",
+                        "folderPath": "olist",
+                        "fileName": {
+                          "value": "@item()",
+                          "type": "Expression"
+                        }
+                      }
+                    },
+                    "linkedService": {
+                      "name": "lh_bronze",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "artifactId": "16104283-2c71-81b0-416f-36bffb50b623",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "rootFolder": "Files"
+                        },
+                        "annotations": []
+                      }
+                    },
+                    "annotations": []
+                  }
+                },
+                "enableStaging": false
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Copy data1",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "chaque fichier",
+        "dependsOn": []
+      }
+    ],
+    "parameters": {
+      "fichiers": {
+        "type": "array",
+        "defaultValue": [
+          "olist_orders_dataset.csv",
+          "olist_order_items_dataset.csv",
+          "olist_order_payments_dataset.csv",
+          "olist_order_reviews_dataset.csv",
+          "olist_customers_dataset.csv",
+          "olist_products_dataset.csv",
+          "olist_sellers_dataset.csv",
+          "olist_geolocation_dataset.csv",
+          "product_category_name_translation.csv"
+        ]
+      }
+    },
+    "concurrency": 1
+  }
+}
